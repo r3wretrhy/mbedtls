@@ -8993,16 +8993,14 @@ void write_new_session_ticket_mem()
                                                MBEDTLS_SSL_SERVER_CHANGE_CIPHER_SPEC);
     TEST_EQUAL(ret, 0);
 
-    ret = mbedtls_ssl_handshake_step(&(server_ep.ssl));
-    TEST_EQUAL(ret, 0);
-
-    /* Force a read of the lifetime value from the outgoing message.
-     * This is a non-regression test for a bug where the lifetime was set from
-     * uninitialized memory.
-     * The read here causes MSan and Valgrind to complain if the bug isn't fixed.
+    /* The ticket callback fails and does not set tlen or lifetime.
+     * The server must return that error and must not send NewSessionTicket.
      */
-    volatile uint32_t lifetime = MBEDTLS_GET_UINT32_BE(server_ep.ssl.out_msg, 4);
-    (void) lifetime;
+    ret = mbedtls_ssl_handshake_step(&(server_ep.ssl));
+    TEST_EQUAL(ret, MBEDTLS_ERR_SSL_INTERNAL_ERROR);
+    TEST_EQUAL(server_ep.ssl.state, MBEDTLS_SSL_SERVER_CHANGE_CIPHER_SPEC);
+    TEST_ASSERT(server_ep.ssl.handshake != NULL);
+    TEST_ASSERT(server_ep.ssl.handshake->new_session_ticket != 0);
 
 exit:
     mbedtls_test_ssl_endpoint_free(&client_ep);

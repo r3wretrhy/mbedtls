@@ -1,0 +1,6 @@
+Bugfix
+   * The TLS 1.2 server now returns the error from the session ticket
+     write callback instead of sending an empty NewSessionTicket and
+     continuing the handshake. A failed ticket callback used to be
+     logged and ignored, so the peer could receive a ticket built from
+     outputs the callback did not set.
